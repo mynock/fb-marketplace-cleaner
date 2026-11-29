@@ -41,6 +41,8 @@ It stays installed across restarts. Chrome may show an "Errors" button mentionin
 
 ## Install in Firefox (temporary, for trying it out)
 
+Needs Firefox 142 or newer.
+
 1. Open `about:debugging#/runtime/this-firefox`
 2. Click **Load Temporary Add-on…** and pick `manifest.json` in this folder.
 
@@ -48,7 +50,7 @@ It stays loaded until Firefox restarts.
 
 ## Install in Firefox (permanent)
 
-Regular Firefox only installs signed add-ons. Either:
+Needs Firefox 142 or newer. Regular Firefox only installs signed add-ons. Either:
 
 - Sign it for yourself for free as an *unlisted* add-on on addons.mozilla.org (`npx web-ext sign --channel=unlisted` with your AMO API keys), then install the `.xpi` it produces; or
 - Use Firefox Developer Edition or Nightly, set `xpinstall.signatures.required` to `false` in `about:config`, run `npm run build`, and install the zip in `web-ext-artifacts/` from `about:addons` → gear icon → **Install Add-on From File…**.
@@ -100,7 +102,7 @@ npm run build              # zip the extension into web-ext-artifacts/
 npm run start:firefox      # launch a fresh Firefox with the extension loaded
 ```
 
-`npm run lint` reports three warnings. One says Firefox ignores `background.service_worker`; that's expected (see below). The other two say `data_collection_permissions` needs Firefox 140 (142 on Android), newer than the manifest's `strict_min_version` of 128; older versions just ignore the key. Only errors fail it. CI runs `npm test` and `npm run lint` on every pull request and push to `main`. The build leaves out tests, docs and dev files; `web-ext-config.mjs` lists what's skipped.
+`npm run lint` reports one warning, that Firefox ignores `background.service_worker`; that's expected (see below). Only errors fail it. CI runs `npm test` and `npm run lint` on every pull request and push to `main`. The build leaves out tests, docs and dev files; `web-ext-config.mjs` lists what's skipped.
 
 `test/mock-marketplace.html` (flat grid) and `test/mock-marketplace-rows.html` (Facebook's real layout: per-row containers with row breaks) are fake Marketplace pages for testing the content script in a normal browser tab. To use them, serve this folder over http, for example with `python3 -m http.server 8765`, and open `/test/mock-marketplace-rows.html`. `test/shim.js` stands in for the extension APIs. `test/popup-harness.html` shows the real popup driving the row-layout mock side by side, so you can try the suggestion buttons.
 
