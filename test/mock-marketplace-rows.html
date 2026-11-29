@@ -9,6 +9,8 @@
        "breaks" that force a new row, narrow empty elements as tall as a card
        (74×353 on the real page), plus an occasional small spacer.
      - Cards grow (flex: 1 1 0) but are capped at just under a third of the row.
+     - Sponsored tiles sit among the cards, card-sized, with an outside link and a
+       last line reading "Ad".
      - A zero-height sentinel after the list triggers loading the next row. */
   .feed { display: flex; flex-wrap: wrap; }
   .cell { flex: 1 1 0px; min-width: 28%; max-width: 31%; padding: 4px; box-sizing: border-box; }
@@ -38,7 +40,7 @@
     feed.className = "feed";
     if (heading) feed.insertAdjacentHTML("beforeend", `<h2 id="heading">${heading}</h2>`);
     rows.forEach((items) => {
-      items.forEach((a) => feed.appendChild(makeCard(...a)));
+      items.forEach((a) => feed.appendChild(a instanceof Element ? a : makeCard(...a)));
       feed.insertAdjacentHTML("beforeend", '<div class="narrow"></div><div class="break"></div>');
     });
     feed.insertAdjacentHTML("beforeend", '<div class="spacer"></div>');
@@ -48,10 +50,25 @@
     list.appendChild(chunk);
   }
 
+  // A sponsored tile: card-sized, but its link goes off Facebook and its last line is "Ad".
+  function makeAd(name, tagline) {
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    cell.innerHTML = `<div><div><span><div><a href="https://www.example.com/ad?utm_source=fb" target="_blank">
+      <div class="img"></div>
+      <div><span><span>${name}</span></span></div>
+      <div><span><span>${tagline}</span></span></div>
+      <div><span>Ad</span></div>
+    </a></div></span></div></div>`;
+    cell.dataset.expect = "AD " + name;
+    return cell;
+  }
+
   addChunk([
     [["$32", "Root expansion", "Portland, OR"], ["$300", "K2 skis", "Salt Lake City, UT"], ["$30", "Vintage lights", "Tualatin, OR"]],
     [["$40", "Patagonia sweater", "New York, NY"], ["$1", "Wood furniture", "Lake Oswego, OR"], ["$15", "Board games", "Colorado Springs, CO"]],
     [["$100", "Rowing machine", "Hillsboro, OR"], ["$25", "Phone case", "Ships to you"], ["$45", "Desk lamp", "Canby, OR"]],
+    [["$55", "Bookshelf", "Portland, OR"], makeAd("Amica Insurance", "Trust Amica Insurance"), ["$35", "Bike helmet", "Ships to you"]],
   ], "Today's picks");
   addChunk([[["$120", "Kettlebells", "Portland, OR", { badge: true }], ["$100", "Rain jacket", "Beaverton, OR", { badge: true }], ["$60", "Tent", "Bend, OR"]]]);
   addChunk([[["$75", "Coffee table", "Denver, CO"], ["$0", "Shoe rack", "Portland, OR"], ["$25", "Slippers", "Austin, TX"]]]);

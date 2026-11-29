@@ -4,6 +4,7 @@ A Firefox and Chrome extension that hides non-local listings on Facebook Marketp
 
 - **Shipped listings** (the ones showing “Ships to you” instead of a town). These are hidden by default.
 - **Listings outside places you list**, if you add any. Each line can be a city (`Beaverton`), a city and state (`Portland, OR`), or a state (`WA`).
+- **Ads**: the sponsored tiles Facebook mixes into the feed (a card with a brand name, a tagline and a last line reading “Ad”). These are hidden by default; untick **Hide ads** in the popup to see them again. Ads follow the same **Hide them** / **Fade them** choice as listings, and the gaps they leave are closed the same way.
 
 Facebook stacks the feed in several containers: the first batch of cards shares one, and each later row arrives in its own. Each container also holds invisible "break" elements that force a new row, so hiding a card would normally leave a hole in its row. With **Close the gaps they leave** on (the default), the extension turns each container into a grid with the number of columns Facebook was showing. It moves the invisible helpers (zero-height row breaks, and empty elements narrower than half a card) to the end of their container and collapses them. The first batch closes up completely. In later rows, the remaining cards close up to the left, so a row with a hidden listing ends in a gap, and a row whose listings are all hidden disappears.
 
@@ -11,7 +12,7 @@ It deliberately never merges containers so cards could flow from one row into th
 
 As a safety net, after each layout pass it checks that every listing came out card-sized: no wider than a column, and no taller than four column-widths. If one isn't, gap-closing switches itself off for that page. The popup then says why and offers **Retry**, and a warning is logged in the console (shown even with logging off). Listings are still filtered; you just get Facebook's own layout, gaps included. If Facebook's page ever looks broken anyway, untick that option first.
 
-The toolbar badge shows how many listings are hidden on the current page.
+The toolbar badge shows how many listings and ads are hidden on the current page. The popup shows the two counts separately, e.g. “12 listings filtered, 2 ads hidden on this page”.
 
 **Finding local places you're hiding by accident:** the popup lists the places of listings it hid for being outside your list, with **+ City** and **+ all State** buttons to add them in one click. Places in a state already on your list are tagged *same state* and listed first, then the rest by how many listings show that place. Local places tend to repeat; far-off shipped listings usually appear once each. Hover a row to see example listings. With an empty list, the popup instead shows every place on the page, so you can start a list the same way. To check what's being caught, switch to **Fade them** in the popup; hovering a faded card shows the reason.
 
@@ -46,6 +47,7 @@ Tick **Log decisions to the console** in the popup, then open the Web Console on
 - **Each scan** shows a collapsed group, e.g. `6 new/changed listing(s): 2 hidden, 4 kept`. Only new or changed listings appear, so scrolling doesn't repeat the whole page.
 - **Inside the group** is a table (verdict, title, price, place, reason, link). Below it, each listing has a line with the card element: hover to highlight it on the page, or click to jump to it in the Inspector. The last value on each line is the exact text the extension read from the card, which helps when a listing gets misjudged.
 - **Hidden places** are summarized whenever they change, as a collapsed group with a table of place, listing count, whether it's in a state on your list, and example titles.
+- **Ads hidden** are logged whenever their count changes, e.g. `Ads hidden on this page: 2`. Hover a hidden or faded ad to see its "Marketplace Local Only: ad" tooltip.
 - **Settings changes** and moving on or off Marketplace are logged too, as is gap-closing (e.g. `Closing gaps: 4 columns in 6 container(s); 40 listings, 100 helpers moved to the end, 0 full-width, 0 other cells`). Each container gets `data-mlo-grid`, and its children get `data-mlo-slot`, `data-mlo-break` (moved to the end) or `data-mlo-wide`. "Other cells" lists the sizes of anything unexpected that kept a cell of its own.
 - **A warning** appears if most non-shipped listings have no readable "City, ST" line. That usually means Facebook changed its layout.
 
@@ -67,6 +69,8 @@ The toolbar popup itself, and the badge's background script, can be inspected fr
 ## How it works
 
 Facebook's class names are randomized, so the extension uses page structure instead. It finds each `/marketplace/item/` link, climbs to that listing's grid cell, reads the card's text, and decides using [filter.js](filter.js). It takes the last “City, Region” line as the location. If it can't find a location, it leaves the card visible rather than guess.
+
+Ads have no `/marketplace/item/` link, so they're found differently: in each of Facebook's card containers (an element holding two or more listings), any other child whose text has a line that is exactly “Ad” or “Sponsored” is treated as an ad (`isAdTile` in [filter.js](filter.js)).
 
 If Facebook changes its wording for shipped items, add the new phrase to `SHIPPING_PATTERNS` in [filter.js](filter.js).
 

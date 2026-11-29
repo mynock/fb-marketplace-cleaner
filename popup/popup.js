@@ -18,6 +18,7 @@ function save(patch) {
 browser.storage.local.get(MLO.DEFAULT_SETTINGS).then((s) => {
   $("enabled").checked = s.enabled;
   $("hideShipped").checked = s.hideShipped;
+  $("hideAds").checked = s.hideAds;
   $("debug").checked = s.debug;
   $("reflow").checked = s.reflow;
   $("reflow").disabled = s.mode !== "hide";
@@ -29,6 +30,10 @@ browser.storage.local.get(MLO.DEFAULT_SETTINGS).then((s) => {
 
 $("enabled").addEventListener("change", (e) => save({ enabled: e.target.checked }));
 $("hideShipped").addEventListener("change", (e) => save({ hideShipped: e.target.checked }));
+$("hideAds").addEventListener("change", (e) => {
+  save({ hideAds: e.target.checked });
+  setTimeout(refreshStats, 400);
+});
 $("debug").addEventListener("change", (e) => save({ debug: e.target.checked }));
 $("reflow").addEventListener("change", (e) => save({ reflow: e.target.checked }));
 
@@ -125,8 +130,10 @@ function renderSuggestions(res) {
 function renderStats(res) {
   if (!res) return;
   if (res.onMarketplace) {
+    const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+    const ads = res.adsHidden || 0;
     $("count").textContent =
-      res.count === 1 ? "1 listing filtered on this page" : `${res.count} listings filtered on this page`;
+      `${plural(res.count, "listing")} filtered` + (ads ? `, ${plural(ads, "ad")} hidden` : "") + " on this page";
   }
   $("gapsOff").hidden = !res.gapsOff;
   $("gapsOffReason").textContent = res.gapsOff || "";
