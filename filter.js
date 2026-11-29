@@ -10,7 +10,8 @@
     // Places you consider local, one per line: "Portland, OR", "Beaverton", "WA".
     // Empty means "don't filter by place, only hide shipped listings".
     allowedPlaces: [],
-    // "hide" removes the card; "dim" fades it so you can see what would be hidden.
+    // "hide" removes the card; "dim" fades it so you can see what would be hidden;
+    // "cover" keeps its place in the grid but covers it with a plain labelled panel.
     mode: "hide",
     // Hide sponsored tiles mixed into the feed.
     hideAds: true,
@@ -95,6 +96,14 @@
     return lines.some((l) => AD_LABEL.test(l));
   }
 
+  // Short text for the panel covering a filtered tile in "cover" mode.
+  function coverLabel(reason) {
+    if (reason === "shipped") return "Shipped";
+    if (reason === "ad") return "Ad";
+    if (reason && reason.startsWith("outside: ")) return reason.slice(9) + "\nnot on your list";
+    return "Filtered";
+  }
+
   /**
    * Rank places for the "add to your list" suggestions.
    * @param {Map<string, {count: number, titles: string[]}>} counts  place → listings seen
@@ -128,7 +137,7 @@
       .sort((a, b) => b.sameState - a.sameState || b.count - a.count || a.place.localeCompare(b.place));
   }
 
-  const api = { DEFAULT_SETTINGS, classify, findPlace, isShippingLine, suggestPlaces, isAdTile };
+  const api = { DEFAULT_SETTINGS, classify, findPlace, isShippingLine, suggestPlaces, isAdTile, coverLabel };
   root.MLO = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

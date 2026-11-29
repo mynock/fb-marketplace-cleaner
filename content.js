@@ -35,6 +35,26 @@
   style.textContent = `
     [${HIDDEN_ATTR}="dim"]  { opacity: 0.2 !important; filter: grayscale(1) !important; }
 
+    /* Cover: the tile keeps its place, so Facebook's layout is untouched, but a plain
+       panel saying why it's filtered sits on top. Drawn with a pseudo-element, so no
+       elements are added to Facebook's page. Hover to peek; clicks still reach the tile. */
+    [${HIDDEN_ATTR}="cover"] { position: relative !important; }
+    [${HIDDEN_ATTR}="cover"]::after {
+      content: attr(data-mlo-label);
+      position: absolute; inset: 4px; z-index: 3;
+      display: flex; align-items: center; justify-content: center;
+      padding: 12px; box-sizing: border-box;
+      white-space: pre-line; text-align: center;
+      font: 500 13px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--secondary-text, #65676b);
+      background: var(--web-wash, #f0f2f5);
+      border: 1px dashed var(--divider, #ced0d4);
+      border-radius: 8px;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+    [${HIDDEN_ATTR}="cover"]:hover::after { opacity: 0.12; }
+
     /* Closing gaps: each of Facebook's card containers becomes a grid (see closeGaps). */
     [data-mlo-grid] {
       display: grid !important;
@@ -275,7 +295,8 @@
     const prevBoxes = [...document.querySelectorAll("[data-mlo-grid]")];
     for (const el of prevBoxes) el.removeAttribute("data-mlo-grid");
 
-    const wanted = settings.reflow && settings.mode === "hide" && pairs.length && !gapsTrippedReason;
+    const wanted =
+      settings.enabled && settings.reflow && settings.mode === "hide" && pairs.length && !gapsTrippedReason;
     let plans = [];
     if (wanted) {
       // Measure with everything we hid showing (listings and ads): with many
@@ -349,6 +370,23 @@
     console.groupEnd();
   }
 
+  // ---- marking filtered tiles ------------------------------------------------
+
+  function markFiltered(el, reason) {
+    if (el.getAttribute(HIDDEN_ATTR) !== settings.mode) el.setAttribute(HIDDEN_ATTR, settings.mode);
+    const title = "Marketplace Local Only: " + reason;
+    if (el.title !== title) el.title = title;
+    const label = MLO.coverLabel(reason);
+    if (el.getAttribute("data-mlo-label") !== label) el.setAttribute("data-mlo-label", label);
+  }
+
+  function unmarkFiltered(el) {
+    if (!el.hasAttribute(HIDDEN_ATTR)) return;
+    el.removeAttribute(HIDDEN_ATTR);
+    el.removeAttribute("data-mlo-label");
+    el.removeAttribute("title");
+  }
+
   // ---- ads -------------------------------------------------------------------
 
   // Sponsored tiles sit among the listings in Facebook's card containers, card-sized
@@ -372,18 +410,8 @@
         }
       }
     }
-    for (const el of ads) {
-      if (el.getAttribute(HIDDEN_ATTR) !== settings.mode) {
-        el.setAttribute(HIDDEN_ATTR, settings.mode);
-        el.title = "Marketplace Local Only: ad";
-      }
-    }
-    for (const el of hiddenAds) {
-      if (!ads.has(el)) {
-        el.removeAttribute(HIDDEN_ATTR);
-        el.removeAttribute("title");
-      }
-    }
+    for (const el of ads) markFiltered(el, "ad");
+    for (const el of hiddenAds) if (!ads.has(el)) unmarkFiltered(el);
     hiddenAds = ads;
     return ads.size;
   }
@@ -437,13 +465,9 @@
 
       if (verdict.hide) {
         count++;
-        if (card.getAttribute(HIDDEN_ATTR) !== settings.mode) {
-          card.setAttribute(HIDDEN_ATTR, settings.mode);
-          card.title = "Marketplace Local Only: " + verdict.reason;
-        }
-      } else if (card.hasAttribute(HIDDEN_ATTR)) {
-        card.removeAttribute(HIDDEN_ATTR);
-        card.removeAttribute("title");
+        markFiltered(card, verdict.reason);
+      } else {
+        unmarkFiltered(card);
       }
       setDebugAttrs(card, verdict);
 
@@ -467,7 +491,7 @@
       const hiddenChanged = changed.filter((c) => c.verdict.hide).length;
       console.groupCollapsed(
         ...TAG,
-        `${changed.length} new/changed listing(s): ${hiddenChanged} ${settings.mode === "dim" ? "faded" : "hidden"}, ` +
+        `${changed.length} new/changed listing(s): ${hiddenChanged} ${{ dim: "faded", cover: "covered" }[settings.mode] || "hidden"}, ` +
           `${changed.length - hiddenChanged} kept · page total ${count}/${total} filtered`
       );
       console.table(

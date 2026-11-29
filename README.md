@@ -6,7 +6,7 @@ Hides shipped and out-of-area listings, and ads, on Facebook Marketplace, so the
 - Optionally hides listings outside the cities or states you list, and suggests places from the page to add in one click.
 - Hides the sponsored ad tiles mixed into the feed (on by default).
 - Closes the gaps hidden listings leave in the feed.
-- Hides listings or just fades them, with a toolbar badge counting what's hidden.
+- Hides listings, fades them, or covers them with a labelled panel, with a toolbar badge counting what's filtered.
 - Runs entirely in your browser. See [Privacy](#privacy).
 
 **Install:** [Chrome](#install-in-chrome) · [Firefox, temporary](#install-in-firefox-temporary-for-trying-it-out) · [Firefox, permanent](#install-in-firefox-permanent)
@@ -19,13 +19,15 @@ A Firefox and Chrome extension that hides non-local listings on Facebook Marketp
 
 - **Shipped listings** (the ones showing “Ships to you” instead of a town). These are hidden by default.
 - **Listings outside places you list**, if you add any. Each line can be a city (`Beaverton`), a city and state (`Portland, OR`), or a state (`WA`).
-- **Ads**: the sponsored tiles Facebook mixes into the feed (a card with a brand name, a tagline and a last line reading “Ad”). These are hidden by default; untick **Hide ads** in the popup to see them again. Ads follow the same **Hide them** / **Fade them** choice as listings, and the gaps they leave are closed the same way.
+- **Ads**: the sponsored tiles Facebook mixes into the feed (a card with a brand name, a tagline and a last line reading “Ad”). These are hidden by default; untick **Hide ads** in the popup to see them again. Ads follow the same **Hide them** / **Cover them** / **Fade them** choice as listings, and in Hide mode the gaps they leave are closed the same way.
 
 Facebook stacks the feed in several containers: the first batch of cards shares one, and each later row arrives in its own. Each container also holds invisible "break" elements that force a new row, so hiding a card would normally leave a hole in its row. With **Close the gaps they leave** on (the default), the extension turns each container into a grid with the number of columns Facebook was showing. It moves the invisible helpers (zero-height row breaks, and empty elements narrower than half a card) to the end of their container and collapses them. The first batch closes up completely. In later rows, the remaining cards close up to the left, so a row with a hidden listing ends in a gap, and a row whose listings are all hidden disappears.
 
 It deliberately never merges containers so cards could flow from one row into the next. Facebook unmounts listings you've scrolled past and decides what to show by watching where each container is on screen. Merging containers took away the boxes it watches. In testing on the real page, that caused blank tiles, stalled scrolling, and a screen-sized gray placeholder. The column count comes from how many cards Facebook shows side by side, measured with every card briefly showing. It re-measures when the window is resized.
 
 As a safety net, after each layout pass it checks that every listing came out card-sized: no wider than a column, and no taller than four column-widths. If one isn't, gap-closing switches itself off for that page. The popup then says why and offers **Retry**, and a warning is logged in the console (shown even with logging off). Listings are still filtered; you just get Facebook's own layout, gaps included. If Facebook's page ever looks broken anyway, untick that option first.
+
+**Cover instead of hide:** choose **Cover them** in the popup to keep every tile where Facebook put it, with each filtered tile covered by a plain panel saying why ("Shipped", "Seattle, WA / not on your list", "Ad"). Nothing moves, so there are no gaps and Facebook's own layout and loading are untouched. Hover a panel to peek at the listing underneath; clicking still opens it.
 
 The toolbar badge shows how many listings and ads are hidden on the current page. The popup shows the two counts separately, e.g. “12 listings filtered, 2 ads hidden on this page”.
 
