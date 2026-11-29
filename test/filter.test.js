@@ -74,3 +74,12 @@ test("ad tiles are recognised by their Ad/Sponsored label", () => {
   assert.equal(isAdTile(["$40", "Ad hoc shelving unit", "Portland, OR"]), false);
   assert.equal(isAdTile([]), false);
 });
+
+const { coverLabel } = require("../filter.js");
+
+test("cover labels say why a tile is filtered", () => {
+  assert.equal(coverLabel("shipped"), "Shipped");
+  assert.equal(coverLabel("ad"), "Ad");
+  assert.equal(coverLabel("outside: Seattle, WA"), "Seattle, WA\nnot on your list");
+  assert.equal(coverLabel(undefined), "Filtered");
+});
