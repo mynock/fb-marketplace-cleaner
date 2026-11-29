@@ -32,24 +32,23 @@
   style.textContent = `
     [${HIDDEN_ATTR}="dim"]  { opacity: 0.2 !important; filter: grayscale(1) !important; }
 
-    /* Closing gaps: one grid over all of Facebook's card containers (see closeGaps). */
+    /* Closing gaps: each of Facebook's card containers becomes a grid (see closeGaps). */
     [data-mlo-grid] {
       display: grid !important;
       grid-template-columns: repeat(var(--mlo-cols), minmax(0, 1fr)) !important;
       align-items: start !important;
     }
-    [data-mlo-grid] [data-mlo-flat] { display: contents !important; }
-    [data-mlo-grid] [data-mlo-slot] {
+    [data-mlo-grid] > [data-mlo-slot] {
       flex: none !important; width: auto !important; min-width: 0 !important; max-width: none !important;
     }
-    /* Helpers go to the end, collapsed to nothing but still on the page, in case one
-       of them is what Facebook watches to know when to load more. */
-    [data-mlo-grid] [data-mlo-break] {
+    /* Helpers go to the end of their container, collapsed to nothing but still on
+       the page, in case Facebook watches one of them. */
+    [data-mlo-grid] > [data-mlo-break] {
       order: 1 !important; grid-column: 1 / -1 !important;
       height: 0 !important; min-height: 0 !important; overflow: hidden !important;
       margin: 0 !important; padding: 0 !important; border: 0 !important;
     }
-    [data-mlo-grid] [data-mlo-wide] { grid-column: 1 / -1 !important; }
+    [data-mlo-grid] > [data-mlo-wide] { grid-column: 1 / -1 !important; }
 
     /* Last, and as specific as the rules above, so hidden always wins. */
     [data-mlo-grid] [${HIDDEN_ATTR}="hide"], [${HIDDEN_ATTR}="hide"] { display: none !important; }
@@ -97,132 +96,127 @@
 
   // Facebook's feed is a stack of flex containers: the first batch of cards shares
   // one, and each later row arrives in its own. Every container mixes cards with
-  // invisible helpers (zero-height "breaks" that force a new row, small spacers).
-  // Hiding a card leaves its row short, and the next container can't flow up into
-  // the hole.
+  // invisible helpers (zero-height "breaks" that force a new row, narrow spacers).
+  // Hiding a card leaves its row short, because the break after it still forces a
+  // new line.
   //
-  // Fix: find the element that holds all the card containers ("root") and make it a
-  // CSS grid with Facebook's column count. The containers, and the wrappers between
-  // them and the root, get display: contents, so every card becomes a cell of that
-  // one grid. Zero-height and tiny helpers move to the end of the grid (not hidden,
-  // in case one is what triggers loading more), full-width things like headings
-  // span the row, and anything else card-sized keeps a cell of its own.
-  const ROLES = ["grid", "flat", "slot", "break", "wide"];
+  // Fix: turn each container into a CSS grid with Facebook's column count, and
+  // move its helpers to the end, collapsed. Cards then pack together inside their
+  // own container: the first batch closes up completely, and in later one-row
+  // containers the remaining cards close up to the left.
+  //
+  // We deliberately never merge containers (e.g. with display: contents). Facebook
+  // unmounts cards you've scrolled past and decides what to show by watching where
+  // each container is on screen. A container without a box of its own can't be
+  // watched, which led to blank tiles, stalled scrolling and a page-sized gray
+  // placeholder (seen on the real page, Nov 2026).
+  const ROLES = ["grid", "slot", "break", "wide"];
   const ROLE_SELECTOR = ROLES.map((r) => `[data-mlo-${r}]`).join(",");
   let lastLayout = "";
   let gapsTrippedReason = null; // set when the safety check switches gap-closing off
+
+  // Most common value; ties go to the larger one.
+  function mode(nums) {
+    const counts = new Map();
+    for (const n of nums) counts.set(n, (counts.get(n) || 0) + 1);
+    let best = 0;
+    let bestCount = 0;
+    for (const [n, c] of counts) {
+      if (c > bestCount || (c === bestCount && n > best)) {
+        best = n;
+        bestCount = c;
+      }
+    }
+    return best;
+  }
 
   function median(nums) {
     const s = nums.slice().sort((a, b) => a - b);
     return s[Math.floor(s.length / 2)];
   }
 
-  // Where each listing sits: its grid cell and the container holding that cell.
-  function plainUnit({ card }) {
-    return { cell: card, box: card.parentElement, hidden: card.hasAttribute(HIDDEN_ATTR), lone: false };
+  // Facebook's column count. In each container, count the tile-sized children side
+  // by side in a row. That includes placeholders Facebook leaves for cards it has
+  // unmounted, which is why we don't count cards alone. Take the most common
+  // answer across containers, and remember it for this page width so it can't
+  // flip while scrolling. (Measured on the real page, counting only cards
+  // flipped between 4 and 3.)
+  const colsByWidth = new Map();
+  function columnCount(boxes) {
+    const widthKey = Math.round(boxes[0][0].clientWidth / 10);
+    if (colsByWidth.has(widthKey)) return colsByWidth.get(widthKey);
+    const perBox = boxes.map(([box, cards]) => {
+      const widths = cards.map((c) => c.getBoundingClientRect().width).filter((w) => w > 0);
+      if (!widths.length) return 0;
+      const minWidth = median(widths) * 0.5;
+      const perRow = new Map();
+      for (const kid of box.children) {
+        const r = kid.getBoundingClientRect();
+        if (r.width < minWidth || r.height < 2 || r.width > box.clientWidth * 0.9) continue;
+        const row = Math.round(r.top / 4);
+        perRow.set(row, (perRow.get(row) || 0) + 1);
+      }
+      return perRow.size ? Math.max(...perRow.values()) : 0;
+    });
+    const cols = mode(perBox.filter((n) => n > 0));
+    if (cols >= 2) colsByWidth.set(widthKey, cols);
+    return cols;
   }
 
-  // A container holding a single listing makes cardFor() climb past it, so the
-  // "card" is really a wrapper around a whole container. Walk back down to it.
-  // Only used for listings that aren't already in a normal multi-listing
-  // container, and only accepts something shaped like a container (several
-  // children). Otherwise a card with a "Just listed" badge beside its link would
-  // look like a container, and its insides would be pulled apart.
-  function loneUnit({ card, link }) {
-    if (card.hasAttribute(HIDDEN_ATTR)) return null;
-    let el = card;
-    while (el.children.length === 1 && !el.matches(ITEM_LINK)) el = el.children[0];
-    if (el.matches(ITEM_LINK) || el.children.length < 3) return null;
-    const cell = [...el.children].find((k) => k.contains(link));
-    return cell ? { cell, box: el, hidden: false, lone: true } : null;
-  }
-
-  function planGrid(pairs) {
-    const count = new Map();
-    for (const { card } of pairs) count.set(card.parentElement, (count.get(card.parentElement) || 0) + 1);
-    const units = pairs
-      .map((p) => (count.get(p.card.parentElement) >= 2 ? plainUnit(p) : loneUnit(p) || plainUnit(p)))
-      .filter((u) => u.box && u.box !== document.body);
+  // Called while every card is showing, so this sees Facebook's own layout.
+  function planGrids(pairs) {
     const byBox = new Map();
-    for (const u of units) {
-      if (!byBox.has(u.box)) byBox.set(u.box, []);
-      byBox.get(u.box).push(u);
+    for (const { card } of pairs) {
+      const box = card.parentElement;
+      if (!box || box === document.body) continue;
+      if (!byBox.has(box)) byBox.set(box, []);
+      byBox.get(box).push(card);
     }
     // Real card containers hold at least two listings.
-    const containers = [...byBox.keys()].filter((b) => byBox.get(b).length >= 2);
-    if (!containers.length) return null;
+    const boxes = [...byBox].filter(([, cards]) => cards.length >= 2);
+    if (!boxes.length) return [];
 
-    // Facebook's column count: the most visible cards sitting side by side in one
-    // row of its own layout. (Card widths are unreliable: Facebook squeezes narrow
-    // helper elements into rows, which shrinks the cards next to them.)
-    const perRow = new Map();
-    const boxIds = new Map();
-    for (const u of units) {
-      if (u.hidden || !byBox.has(u.box) || byBox.get(u.box).length < 2) continue;
-      const r = u.cell.getBoundingClientRect();
-      if (r.width < 1) continue;
-      if (!boxIds.has(u.box)) boxIds.set(u.box, boxIds.size); // rows never span containers
-      const row = boxIds.get(u.box) + ":" + Math.round(r.top / 4);
-      perRow.set(row, (perRow.get(row) || 0) + 1);
-    }
-    const cols = perRow.size ? Math.max(...perRow.values()) : 0;
-    if (cols < 2) return null;
+    const cols = columnCount(boxes);
+    if (cols < 2) return [];
 
-    // The closest element holding every container.
-    let root = containers[0];
-    while (root && !containers.every((b) => root.contains(b))) root = root.parentElement;
-    if (!root || root === document.body || root === document.documentElement) return null;
-
-    // Single-listing containers count too, as long as they're inside the root.
-    for (const [box, list] of byBox) {
-      if (list.length === 1 && list[0].lone && box !== root && root.contains(box)) containers.push(box);
-    }
-
-    const cellSet = new Set(units.map((u) => u.cell));
-    const flat = new Set();
-    for (const box of containers) {
-      for (let el = box; el && el !== root; el = el.parentElement) flat.add(el);
-    }
-
-    const rootWidth = root.clientWidth;
-    const colWidth = rootWidth / cols;
-    const roles = new Map([[root, "grid"]]);
-    for (const el of flat) roles.set(el, "flat");
-    const tally = { containers: containers.length, listings: 0, moved: 0, wide: 0, other: 0 };
-    const otherSizes = [];
-
-    // Everything the root grid will lay out: its children, and the children of
-    // anything flattened, recursively.
-    (function visit(parent) {
-      for (const kid of parent.children) {
-        if (flat.has(kid)) {
-          visit(kid);
-        } else if (cellSet.has(kid)) {
+    const plans = [];
+    for (const [box, cards] of boxes) {
+      const cardSet = new Set(cards);
+      const width = box.clientWidth;
+      const colWidth = width / cols;
+      const roles = new Map([[box, "grid"]]);
+      const tally = { listings: 0, moved: 0, wide: 0, other: 0 };
+      const otherSizes = [];
+      for (const kid of box.children) {
+        if (cardSet.has(kid)) {
           roles.set(kid, "slot");
           tally.listings++;
+          continue;
+        }
+        const r = kid.getBoundingClientRect();
+        // Helpers: zero-height breaks, and anything narrower than half a card
+        // (on the real page, empty 74×353 elements beside the cards).
+        if (r.height < 2 || r.width < colWidth / 2) {
+          roles.set(kid, "break");
+          tally.moved++;
+        } else if (r.width > width * 0.9) {
+          roles.set(kid, "wide");
+          tally.wide++;
         } else {
-          const r = kid.getBoundingClientRect();
-          // Helpers: zero-height breaks, and anything narrower than half a card
-          // (on the real page, empty 74×353 elements beside the cards).
-          if (r.height < 2 || r.width < colWidth / 2) {
-            roles.set(kid, "break");
-            tally.moved++;
-          } else if (r.width > rootWidth * 0.9) {
-            roles.set(kid, "wide");
-            tally.wide++;
-          } else {
-            roles.set(kid, "slot");
-            tally.other++;
-            if (otherSizes.length < 5) otherSizes.push(`${Math.round(r.width)}×${Math.round(r.height)}`);
-          }
+          roles.set(kid, "slot"); // card-sized, e.g. a placeholder for an unmounted card
+          tally.other++;
+          if (otherSizes.length < 5) otherSizes.push(`${Math.round(r.width)}×${Math.round(r.height)}`);
         }
       }
-    })(root);
-
-    return { root, cols, roles, tally, otherSizes, cells: [...cellSet] };
+      plans.push({ box, cols, roles, tally, otherSizes, cards });
+    }
+    return plans;
   }
 
-  function applyRoles(roles, plan, prevRoots) {
+  function applyRoles(plans, prevBoxes) {
+    const roles = new Map();
+    for (const p of plans) for (const [el, role] of p.roles) roles.set(el, role);
+
     for (const [el, role] of roles) {
       for (const r of ROLES) {
         const attr = "data-mlo-" + r;
@@ -236,62 +230,80 @@
     for (const el of document.querySelectorAll(ROLE_SELECTOR)) {
       if (!roles.has(el)) ROLES.forEach((r) => el.removeAttribute("data-mlo-" + r));
     }
-    for (const el of prevRoots) if (!plan || el !== plan.root) el.style.removeProperty("--mlo-cols");
-    if (plan && plan.root.style.getPropertyValue("--mlo-cols") !== String(plan.cols)) {
-      plan.root.style.setProperty("--mlo-cols", plan.cols);
+    const boxes = new Set(plans.map((p) => p.box));
+    for (const el of prevBoxes) if (!boxes.has(el)) el.style.removeProperty("--mlo-cols");
+    for (const p of plans) {
+      if (p.box.style.getPropertyValue("--mlo-cols") !== String(p.cols)) p.box.style.setProperty("--mlo-cols", p.cols);
     }
   }
 
-  // After laying out the grid, make sure every listing came out card-sized. If one
-  // is much wider than a column, or taller than a stack of several cards would be,
-  // something on the page isn't what we expected, so we'd rather show gaps than a
-  // broken page. Both limits are relative to the column width, not to other cards:
-  // Facebook empties cards you've scrolled far past, so card heights vary a lot.
-  function layoutProblem(plan) {
-    const colWidth = plan.root.clientWidth / plan.cols;
-    if (!colWidth) return null;
-    for (const c of plan.cells) {
-      if (c.hasAttribute(HIDDEN_ATTR)) continue;
-      const r = c.getBoundingClientRect();
-      if (r.width > colWidth * 1.25 || r.height > colWidth * 4) {
-        return `a listing came out ${Math.round(r.width)}×${Math.round(r.height)}px ` +
-          `in ${Math.round(colWidth)}px-wide columns`;
+  // After laying out, make sure every visible listing came out card-sized: no wider
+  // than a column, no taller than four column-widths. Otherwise something on the
+  // page isn't what we expected, and we'd rather show gaps than a broken page.
+  function layoutProblem(plans) {
+    for (const p of plans) {
+      const colWidth = p.box.clientWidth / p.cols;
+      if (!colWidth) continue;
+      for (const c of p.cards) {
+        if (c.hasAttribute(HIDDEN_ATTR)) continue;
+        const r = c.getBoundingClientRect();
+        if (r.width > colWidth * 1.25 || r.height > colWidth * 4) {
+          return `a listing came out ${Math.round(r.width)}×${Math.round(r.height)}px ` +
+            `in ${Math.round(colWidth)}px-wide columns`;
+        }
       }
     }
     return null;
   }
 
   function closeGaps(pairs) {
-    // Switch the grid off first so we measure Facebook's own layout. Attribute
+    // Switch our grids off first so we measure Facebook's own layout. Attribute
     // changes don't trigger our MutationObserver, and nothing paints before we
     // re-apply below, so this doesn't flicker.
-    const prevRoots = [...document.querySelectorAll("[data-mlo-grid]")];
-    for (const el of prevRoots) el.removeAttribute("data-mlo-grid");
+    const prevBoxes = [...document.querySelectorAll("[data-mlo-grid]")];
+    for (const el of prevBoxes) el.removeAttribute("data-mlo-grid");
 
     const wanted = settings.reflow && settings.mode === "hide" && pairs.length && !gapsTrippedReason;
-    let plan = wanted ? planGrid(pairs) : null;
-    applyRoles(plan ? plan.roles : new Map(), plan, prevRoots);
+    let plans = [];
+    if (wanted) {
+      // Measure with every card showing: with many hidden, rows look short and the
+      // column count comes out too low.
+      const hiddenModes = new Map();
+      for (const { card } of pairs) {
+        if (card.hasAttribute(HIDDEN_ATTR)) {
+          hiddenModes.set(card, card.getAttribute(HIDDEN_ATTR));
+          card.removeAttribute(HIDDEN_ATTR);
+        }
+      }
+      try {
+        plans = planGrids(pairs);
+      } finally {
+        for (const [card, m] of hiddenModes) card.setAttribute(HIDDEN_ATTR, m);
+      }
+    }
+    applyRoles(plans, prevBoxes);
 
-    const problem = plan && layoutProblem(plan);
+    const problem = plans.length && layoutProblem(plans);
     if (problem) {
       gapsTrippedReason = problem;
-      applyRoles(new Map(), null, [plan.root]);
-      plan = null;
+      applyRoles([], plans.map((p) => p.box));
+      plans = [];
       // Always shown, logging on or not: the user should know why gaps came back.
       console.warn(
         ...TAG,
         "Closing gaps turned itself off on this page because the layout looked wrong: " + problem +
-          ". Listings are still filtered. Toggling “Close the gaps they leave” in the popup tries again."
+          ". Listings are still filtered. Retry from the toolbar popup."
       );
     }
 
     let layout = gapsTrippedReason ? "off after a layout problem (see warning)" : "off, fade mode, or no card container found";
-    if (plan) {
-      const t = plan.tally;
+    if (plans.length) {
+      const sum = (k) => plans.reduce((n, p) => n + p.tally[k], 0);
+      const others = plans.flatMap((p) => p.otherSizes).slice(0, 5);
       layout =
-        `${plan.cols} columns across ${t.containers} container(s); ${t.listings} listings, ` +
-        `${t.moved} helpers moved to the end, ${t.wide} full-width, ${t.other} other cells` +
-        (plan.otherSizes.length ? ` (${plan.otherSizes.join(", ")})` : "");
+        `${plans[0].cols} columns in ${plans.length} container(s); ${sum("listings")} listings, ` +
+        `${sum("moved")} helpers moved to the end, ${sum("wide")} full-width, ${sum("other")} other cells` +
+        (others.length ? ` (${others.join(", ")})` : "");
     }
     if (layout !== lastLayout) {
       lastLayout = layout;
@@ -482,15 +494,16 @@
     scan();
   });
 
-  browser.runtime.onMessage.addListener((msg) => {
+  // Replies via sendResponse rather than a returned promise: Chrome doesn't
+  // support promise replies from onMessage listeners, and Firefox handles both.
+  browser.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg && msg.type === "retryGaps") {
       gapsTrippedReason = null;
       log("Closing gaps: retry requested from the popup");
       scan();
-      return Promise.resolve({ ok: true });
-    }
-    if (msg && msg.type === "getStats") {
-      return Promise.resolve({
+      sendResponse({ ok: true });
+    } else if (msg && msg.type === "getStats") {
+      sendResponse({
         count: Math.max(lastCount, 0),
         onMarketplace: onMarketplace(),
         gapsOff: gapsTrippedReason,
@@ -498,5 +511,6 @@
         allPlaces: MLO.suggestPlaces(allPlaces, settings.allowedPlaces),
       });
     }
+    return false;
   });
 })();

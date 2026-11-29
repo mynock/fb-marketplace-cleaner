@@ -28,13 +28,18 @@
     },
     tabs: {
       query: () => Promise.resolve([{ id: 1 }]),
-      sendMessage: (_tabId, msg) => {
-        for (const l of ext.msgListeners) {
-          const res = l(msg, {});
-          if (res !== undefined) return res;
-        }
-        return Promise.reject(new Error("no listener"));
-      },
+      // Like the real API: listeners may answer via sendResponse or a returned promise.
+      sendMessage: (_tabId, msg) =>
+        new Promise((resolve, reject) => {
+          let answered = false;
+          const sendResponse = (r) => { answered = true; resolve(r); };
+          for (const l of ext.msgListeners) {
+            const res = l(msg, {}, sendResponse);
+            if (answered) return;
+            if (res && typeof res.then === "function") return void res.then(resolve, reject);
+          }
+          reject(new Error("no listener"));
+        }),
     },
   };
 
