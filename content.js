@@ -74,9 +74,18 @@
     return link;
   }
 
+  // Text inside these isn't visible text. Facebook puts <style> tags inside some
+  // tiles (ads, on the real page), whose CSS would otherwise read as text lines.
+  const NOT_TEXT = new Set(["STYLE", "SCRIPT", "NOSCRIPT", "TEMPLATE"]);
+
   function textLines(el) {
     const lines = [];
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+      acceptNode: (node) =>
+        node.parentElement && NOT_TEXT.has(node.parentElement.tagName)
+          ? NodeFilter.FILTER_REJECT
+          : NodeFilter.FILTER_ACCEPT,
+    });
     let node;
     while ((node = walker.nextNode())) {
       const t = node.nodeValue.replace(/\s+/g, " ").trim();

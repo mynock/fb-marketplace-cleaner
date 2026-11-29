@@ -53,8 +53,11 @@
     // A "Just listed" badge sits beside the link inside the card, so the card's
     // single-child chain branches before reaching the link (as on Facebook).
     const badge = extra && extra.badge ? `<div class="badge">Just listed</div>` : "";
+    // Optional <style> inside the card, as Facebook sometimes ships; its CSS must not
+    // be read as a text line.
+    const style = extra && extra.style ? `<style>${extra.style}</style>` : "";
     cell.innerHTML = `<div><div>${badge}<span><div><a href="/marketplace/item/${++id}/">
-      <div class="img"></div>
+      ${style}<div class="img"></div>
       <div><span class="price">${price}</span>${extra && extra.old ? `<span class="old">${extra.old}</span>` : ""}</div>
       <div><span><span>${title}</span></span></div>
       <div><span><span>${place}</span></span></div>
