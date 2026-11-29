@@ -27,7 +27,7 @@ It deliberately never merges containers so cards could flow from one row into th
 
 As a safety net, after each layout pass it checks that every listing came out card-sized: no wider than a column, and no taller than four column-widths. If one isn't, gap-closing switches itself off for that page. The popup then says why and offers **Retry**, and a warning is logged in the console (shown even with logging off). Listings are still filtered; you just get Facebook's own layout, gaps included. If Facebook's page ever looks broken anyway, untick that option first.
 
-**Cover instead of hide:** choose **Cover them** in the popup to keep every tile where Facebook put it, with each filtered tile covered by a plain panel saying why ("Shipped", "Seattle, WA / not on your list", "Ad"). Nothing moves, so there are no gaps and Facebook's own layout and loading are untouched. Hover a panel to peek at the listing underneath; clicking still opens it.
+**Cover instead of hide:** choose **Cover them** in the popup to keep every tile where Facebook put it, with each filtered tile covered by a plain panel saying why ("Shipped", "Seattle, WA / not on your list", "Ad"). Nothing moves, so there are no gaps and Facebook's own layout and loading are untouched. Panels stay solid when you hover, so photos don't flash up as you move the mouse across the grid; hovering shows the reason as a tooltip, and clicking still opens the listing.
 
 The toolbar badge shows how many listings and ads are hidden on the current page. The popup shows the two counts separately, e.g. “12 listings filtered, 2 ads hidden on this page”.
 

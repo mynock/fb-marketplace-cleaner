@@ -36,8 +36,9 @@
     [${HIDDEN_ATTR}="dim"]  { opacity: 0.2 !important; filter: grayscale(1) !important; }
 
     /* Cover: the tile keeps its place, so Facebook's layout is untouched, but a plain
-       panel saying why it's filtered sits on top. Drawn with a pseudo-element, so no
-       elements are added to Facebook's page. Hover to peek; clicks still reach the tile. */
+       panel saying why it's filtered sits on top, hover included, so photos don't flash
+       up while you move the mouse across the grid. Drawn with a pseudo-element, so no
+       elements are added to Facebook's page. Clicks still reach the tile. */
     [${HIDDEN_ATTR}="cover"] { position: relative !important; }
     [${HIDDEN_ATTR}="cover"]::after {
       content: attr(data-mlo-label);
@@ -53,9 +54,7 @@
       border: 1px dashed var(--divider, #ced0d4);
       border-radius: 8px;
       pointer-events: none;
-      transition: opacity 0.15s ease;
     }
-    [${HIDDEN_ATTR}="cover"]:hover::after { opacity: 0.12; }
 
     /* Closing gaps: each of Facebook's card containers becomes a grid (see closeGaps). */
     [data-mlo-grid] {
