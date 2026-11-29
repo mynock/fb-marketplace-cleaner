@@ -51,10 +51,12 @@
   }
 
   // A sponsored tile: card-sized, but its link goes off Facebook and its last line is "Ad".
+  // Like Facebook's, it carries a <style> tag whose CSS must not be read as text.
   function makeAd(name, tagline) {
     const cell = document.createElement("div");
     cell.className = "cell";
     cell.innerHTML = `<div><div><span><div><a href="https://www.example.com/ad?utm_source=fb" target="_blank">
+      <style>.g228_145{max-inline-size:228.6px;min-inline-size:145.2px}</style>
       <div class="img"></div>
       <div><span><span>${name}</span></span></div>
       <div><span><span>${tagline}</span></span></div>
@@ -68,7 +70,7 @@
     [["$32", "Root expansion", "Portland, OR"], ["$300", "K2 skis", "Salt Lake City, UT"], ["$30", "Vintage lights", "Tualatin, OR"]],
     [["$40", "Patagonia sweater", "New York, NY"], ["$1", "Wood furniture", "Lake Oswego, OR"], ["$15", "Board games", "Colorado Springs, CO"]],
     [["$100", "Rowing machine", "Hillsboro, OR"], ["$25", "Phone case", "Ships to you"], ["$45", "Desk lamp", "Canby, OR"]],
-    [["$55", "Bookshelf", "Portland, OR"], makeAd("Amica Insurance", "Trust Amica Insurance"), ["$35", "Bike helmet", "Ships to you"]],
+    [["$55", "Bookshelf", "Portland, OR", { style: ".x1{color:red}" }], makeAd("Amica Insurance", "Trust Amica Insurance"), ["$35", "Bike helmet", "Ships to you"]],
   ], "Today's picks");
   addChunk([[["$120", "Kettlebells", "Portland, OR", { badge: true }], ["$100", "Rain jacket", "Beaverton, OR", { badge: true }], ["$60", "Tent", "Bend, OR"]]]);
   addChunk([[["$75", "Coffee table", "Denver, CO"], ["$0", "Shoe rack", "Portland, OR"], ["$25", "Slippers", "Austin, TX"]]]);
