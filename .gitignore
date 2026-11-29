@@ -1,8 +1,21 @@
+# OS and editors
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Dependencies, logs and build output
 node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+coverage/
 web-ext-artifacts/
 *.zip
 *.xpi
+
+# Secrets and local settings
 .env
 .env.*
 .claude/settings.local.json

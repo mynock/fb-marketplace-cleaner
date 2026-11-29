@@ -1,5 +1,20 @@
 # Marketplace Local Only
 
+Hides shipped and out-of-area listings, and ads, on Facebook Marketplace, so the feed shows things you can pick up nearby. Works in Firefox and Chrome.
+
+- Hides shipped listings by default.
+- Optionally hides listings outside the cities or states you list, and suggests places from the page to add in one click.
+- Hides the sponsored ad tiles mixed into the feed (on by default).
+- Closes the gaps hidden listings leave in the feed.
+- Hides listings or just fades them, with a toolbar badge counting what's hidden.
+- Runs entirely in your browser. See [Privacy](#privacy).
+
+**Install:** [Chrome](#install-in-chrome) · [Firefox, temporary](#install-in-firefox-temporary-for-trying-it-out) · [Firefox, permanent](#install-in-firefox-permanent)
+
+**Develop:** `npm install`, then `npm test`, `npm run lint`, `npm run build`. See [Development](#development).
+
+## What it hides and how
+
 A Firefox and Chrome extension that hides non-local listings on Facebook Marketplace:
 
 - **Shipped listings** (the ones showing “Ships to you” instead of a town). These are hidden by default.
@@ -36,7 +51,7 @@ It stays loaded until Firefox restarts.
 Regular Firefox only installs signed add-ons. Either:
 
 - Sign it for yourself for free as an *unlisted* add-on on addons.mozilla.org (`npx web-ext sign --channel=unlisted` with your AMO API keys), then install the `.xpi` it produces; or
-- Use Firefox Developer Edition or Nightly, set `xpinstall.signatures.required` to `false` in `about:config`, run `npx web-ext build`, and install the zip from `about:addons` → gear icon → **Install Add-on From File…**.
+- Use Firefox Developer Edition or Nightly, set `xpinstall.signatures.required` to `false` in `about:config`, run `npm run build`, and install the zip in `web-ext-artifacts/` from `about:addons` → gear icon → **Install Add-on From File…**.
 
 **Shipped listings in search:** Facebook's own search pages have a **Delivery method** filter. Setting it to *Local pickup* removes shipped listings on Facebook's side, with no gaps at all. The home feed has no such filter, which is where this extension helps most.
 
@@ -76,10 +91,23 @@ If Facebook changes its wording for shipped items, add the new phrase to `SHIPPI
 
 ## Development
 
+Install the dev tools once with `npm install` (Node 18 or newer). Then:
+
 ```bash
-node --test test/          # unit tests for the filtering rules
-npx web-ext lint           # Mozilla's extension linter
-npx web-ext run            # launch a fresh Firefox with the extension loaded
+npm test                   # unit tests for the filtering rules
+npm run lint               # Mozilla's extension linter (web-ext lint)
+npm run build              # zip the extension into web-ext-artifacts/
+npm run start:firefox      # launch a fresh Firefox with the extension loaded
 ```
 
+`npm run lint` reports one warning, that Firefox doesn't support `background.service_worker`; that's expected (see below). Only errors fail it. CI runs `npm test` and `npm run lint` on every pull request and push to `main`. The build leaves out tests, docs and dev files; `web-ext-config.mjs` lists what's skipped.
+
 `test/mock-marketplace.html` (flat grid) and `test/mock-marketplace-rows.html` (Facebook's real layout: per-row containers with row breaks) are fake Marketplace pages for testing the content script in a normal browser tab. To use them, serve this folder over http, for example with `python3 -m http.server 8765`, and open `/test/mock-marketplace-rows.html`. `test/shim.js` stands in for the extension APIs. `test/popup-harness.html` shows the real popup driving the row-layout mock side by side, so you can try the suggestion buttons.
+
+## Privacy
+
+Nothing leaves your browser. The extension makes no network requests and has no analytics. Your settings, including your list of places, are kept in the browser's extension storage (`storage.local`) on your device. It reads listing cards only on facebook.com pages, and only to decide what to hide.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
