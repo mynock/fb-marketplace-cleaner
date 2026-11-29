@@ -10,6 +10,9 @@
   let settings = Object.assign({}, MLO.DEFAULT_SETTINGS);
   let scheduled = false;
   let lastCount = -1;
+  let lastAdCount = -1;
+  let lastBadge = -1;
+  let hiddenAds = new Set(); // ad tiles we hid on the last pass
   let warnedNoPlaces = false;
   let wasOnMarketplace = null;
   // Last decision per card, so the log only shows cards that are new or changed.
@@ -266,19 +269,17 @@
     const wanted = settings.reflow && settings.mode === "hide" && pairs.length && !gapsTrippedReason;
     let plans = [];
     if (wanted) {
-      // Measure with every card showing: with many hidden, rows look short and the
-      // column count comes out too low.
+      // Measure with everything we hid showing (listings and ads): with many
+      // hidden, rows look short and the column count comes out too low.
       const hiddenModes = new Map();
-      for (const { card } of pairs) {
-        if (card.hasAttribute(HIDDEN_ATTR)) {
-          hiddenModes.set(card, card.getAttribute(HIDDEN_ATTR));
-          card.removeAttribute(HIDDEN_ATTR);
-        }
+      for (const el of document.querySelectorAll(`[${HIDDEN_ATTR}]`)) {
+        hiddenModes.set(el, el.getAttribute(HIDDEN_ATTR));
+        el.removeAttribute(HIDDEN_ATTR);
       }
       try {
         plans = planGrids(pairs);
       } finally {
-        for (const [card, m] of hiddenModes) card.setAttribute(HIDDEN_ATTR, m);
+        for (const [el, m] of hiddenModes) el.setAttribute(HIDDEN_ATTR, m);
       }
     }
     applyRoles(plans, prevBoxes);
@@ -337,6 +338,45 @@
       }))
     );
     console.groupEnd();
+  }
+
+  // ---- ads -------------------------------------------------------------------
+
+  // Sponsored tiles sit among the listings in Facebook's card containers, card-sized
+  // but with no /marketplace/item/ link, and a last line reading "Ad". Look at the
+  // other children of each container (the parent of 2+ listings) for that label.
+  // Returns how many ads are hidden now.
+  function hideAdTiles(pairs) {
+    const ads = new Set();
+    if (settings.enabled && settings.hideAds) {
+      const perBox = new Map();
+      for (const { card } of pairs) {
+        const box = card.parentElement;
+        if (box && box !== document.body) perBox.set(box, (perBox.get(box) || 0) + 1);
+      }
+      const cards = new Set(pairs.map((p) => p.card));
+      for (const [box, n] of perBox) {
+        if (n < 2) continue;
+        for (const kid of box.children) {
+          if (cards.has(kid) || kid.querySelector(ITEM_LINK)) continue;
+          if (MLO.isAdTile(textLines(kid))) ads.add(kid);
+        }
+      }
+    }
+    for (const el of ads) {
+      if (el.getAttribute(HIDDEN_ATTR) !== settings.mode) {
+        el.setAttribute(HIDDEN_ATTR, settings.mode);
+        el.title = "Marketplace Local Only: ad";
+      }
+    }
+    for (const el of hiddenAds) {
+      if (!ads.has(el)) {
+        el.removeAttribute(HIDDEN_ATTR);
+        el.removeAttribute("title");
+      }
+    }
+    hiddenAds = ads;
+    return ads.size;
   }
 
   // ---- main pass -------------------------------------------------------------
@@ -407,6 +447,8 @@
       }
     }
 
+    const ads = hideAdTiles(active ? pairs : []);
+
     closeGaps(active ? pairs : []);
     hiddenPlaces = hiddenNow;
     allPlaces = allNow;
@@ -446,10 +488,17 @@
       );
     }
 
-    if (count !== lastCount) {
-      lastCount = count;
+    if (ads !== lastAdCount) {
+      if (lastAdCount !== -1 || ads) log(`Ads hidden on this page: ${ads}`);
+      lastAdCount = ads;
+    }
+    lastCount = count;
+    // The badge counts listings and ads together.
+    const badge = count + ads;
+    if (badge !== lastBadge) {
+      lastBadge = badge;
       try {
-        browser.runtime.sendMessage({ type: "count", count }).catch(() => {});
+        browser.runtime.sendMessage({ type: "count", count: badge }).catch(() => {});
       } catch (_) {
         /* extension context gone (e.g. reloaded) */
       }
@@ -505,6 +554,7 @@
     } else if (msg && msg.type === "getStats") {
       sendResponse({
         count: Math.max(lastCount, 0),
+        adsHidden: Math.max(lastAdCount, 0),
         onMarketplace: onMarketplace(),
         gapsOff: gapsTrippedReason,
         hiddenPlaces: MLO.suggestPlaces(hiddenPlaces, settings.allowedPlaces),

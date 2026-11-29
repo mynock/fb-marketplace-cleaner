@@ -12,6 +12,8 @@
     allowedPlaces: [],
     // "hide" removes the card; "dim" fades it so you can see what would be hidden.
     mode: "hide",
+    // Hide sponsored tiles mixed into the feed.
+    hideAds: true,
     // Merge Facebook's fixed rows into one wrapping grid so hidden cards leave no holes.
     reflow: true,
     // Log each decision to the tab's Web Console and tag cards with data-mlo-* attributes.
@@ -86,6 +88,13 @@
       : result(true, "outside: " + place);
   }
 
+  // Sponsored tiles look like listings but carry an "Ad" (or "Sponsored") line where
+  // a listing shows its town. Only checked on tiles that aren't listings.
+  const AD_LABEL = /^(ad|sponsored)$/i;
+  function isAdTile(lines) {
+    return lines.some((l) => AD_LABEL.test(l));
+  }
+
   /**
    * Rank places for the "add to your list" suggestions.
    * @param {Map<string, {count: number, titles: string[]}>} counts  place → listings seen
@@ -119,7 +128,7 @@
       .sort((a, b) => b.sameState - a.sameState || b.count - a.count || a.place.localeCompare(b.place));
   }
 
-  const api = { DEFAULT_SETTINGS, classify, findPlace, isShippingLine, suggestPlaces };
+  const api = { DEFAULT_SETTINGS, classify, findPlace, isShippingLine, suggestPlaces, isAdTile };
   root.MLO = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

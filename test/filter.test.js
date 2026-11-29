@@ -65,3 +65,12 @@ test("suggestions with an empty list rank purely by count", () => {
   const out = suggestPlaces(counts, []);
   assert.deepEqual(out.map((s) => [s.place, s.sameState]), [["Portland, OR", false], ["Salem, OR", false]]);
 });
+
+const { isAdTile } = require("../filter.js");
+
+test("ad tiles are recognised by their Ad/Sponsored label", () => {
+  assert.equal(isAdTile(["Amica Insurance", "Trust Amica Insurance", "Ad"]), true);
+  assert.equal(isAdTile(["DUER Performance", "Pants from $39", "Sponsored"]), true);
+  assert.equal(isAdTile(["$40", "Ad hoc shelving unit", "Portland, OR"]), false);
+  assert.equal(isAdTile([]), false);
+});
