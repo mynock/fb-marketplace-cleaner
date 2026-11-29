@@ -19,6 +19,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      # web-ext lint exits non-zero only on errors. The manifest's
-      # background.service_worker key (for Chrome) is an expected warning.
+      # web-ext lint exits non-zero only on errors. Its warnings about the
+      # manifest are expected; see "Development" in README.md.
       - run: npm run lint

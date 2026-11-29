@@ -91,7 +91,7 @@ If Facebook changes its wording for shipped items, add the new phrase to `SHIPPI
 
 ## Development
 
-Install the dev tools once with `npm install` (Node 18 or newer). Then:
+Install the dev tools once with `npm install` (Node 20 or newer). Then:
 
 ```bash
 npm test                   # unit tests for the filtering rules
@@ -100,7 +100,7 @@ npm run build              # zip the extension into web-ext-artifacts/
 npm run start:firefox      # launch a fresh Firefox with the extension loaded
 ```
 
-`npm run lint` reports one warning, that Firefox doesn't support `background.service_worker`; that's expected (see below). Only errors fail it. CI runs `npm test` and `npm run lint` on every pull request and push to `main`. The build leaves out tests, docs and dev files; `web-ext-config.mjs` lists what's skipped.
+`npm run lint` reports three warnings. One says Firefox ignores `background.service_worker`; that's expected (see below). The other two say `data_collection_permissions` needs Firefox 140 (142 on Android), newer than the manifest's `strict_min_version` of 128; older versions just ignore the key. Only errors fail it. CI runs `npm test` and `npm run lint` on every pull request and push to `main`. The build leaves out tests, docs and dev files; `web-ext-config.mjs` lists what's skipped.
 
 `test/mock-marketplace.html` (flat grid) and `test/mock-marketplace-rows.html` (Facebook's real layout: per-row containers with row breaks) are fake Marketplace pages for testing the content script in a normal browser tab. To use them, serve this folder over http, for example with `python3 -m http.server 8765`, and open `/test/mock-marketplace-rows.html`. `test/shim.js` stands in for the extension APIs. `test/popup-harness.html` shows the real popup driving the row-layout mock side by side, so you can try the suggestion buttons.
 
