@@ -41,7 +41,9 @@
     [${HIDDEN_ATTR}="cover"] { position: relative !important; }
     [${HIDDEN_ATTR}="cover"]::after {
       content: attr(data-mlo-label);
-      position: absolute; inset: 4px; z-index: 3;
+      /* Flush with the tile's top (Facebook's photo starts there), inside its 4px side
+         padding, and short of the bottom so rows of panels don't touch. */
+      position: absolute; inset: 0 4px 10px; z-index: 3;
       display: flex; align-items: center; justify-content: center;
       padding: 12px; box-sizing: border-box;
       white-space: pre-line; text-align: center;
