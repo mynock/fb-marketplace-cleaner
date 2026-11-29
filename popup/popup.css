@@ -1,0 +1,66 @@
+:root {
+  --bg: #ffffff;
+  --fg: #1c1e21;
+  --muted: #65676b;
+  --border: #ccd0d5;
+  --accent: #1b74e4;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #242526;
+    --fg: #e4e6eb;
+    --muted: #b0b3b8;
+    --border: #3e4042;
+  }
+}
+body {
+  width: 320px;
+  margin: 0;
+  padding: 14px 16px;
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+}
+h1 { font-size: 15px; margin: 0 0 2px; }
+header { margin-bottom: 12px; }
+.muted { color: var(--muted); font-size: 12px; }
+.row { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+.block { display: flex; flex-direction: column; gap: 2px; margin: 12px 0 6px; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); margin: 0; }
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  resize: vertical;
+}
+textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+fieldset { border: 1px solid var(--border); border-radius: 6px; margin: 12px 0 0; padding: 4px 10px 6px; }
+legend { color: var(--muted); font-size: 12px; padding: 0 4px; }
+.sub { margin-left: 22px; }
+.debug { align-items: flex-start; margin-top: 12px; }
+.debug input { margin-top: 3px; }
+.block-hint { display: block; }
+#saved { min-height: 1em; margin: 8px 0 0; }
+
+h2 { font-size: 13px; margin: 14px 0 2px; }
+#suggest ul { list-style: none; margin: 6px 0 0; padding: 0; max-height: 220px; overflow-y: auto;
+  border: 1px solid var(--border); border-radius: 6px; }
+#suggest li { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-top: 1px solid var(--border); }
+#suggest li:first-child { border-top: 0; }
+#suggest .place { flex: 1; min-width: 0; }
+#suggest .place b { font-weight: 600; }
+#suggest .place .muted { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag { font-size: 10px; color: var(--accent); border: 1px solid var(--accent); border-radius: 3px; padding: 0 3px; margin-left: 4px; white-space: nowrap; }
+button {
+  font: inherit; font-size: 11px; color: var(--accent); background: transparent; cursor: pointer;
+  border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; white-space: nowrap;
+}
+button:hover { border-color: var(--accent); }
+.warn { color: #b45309; font-size: 12px; margin: 4px 0 2px; }
+@media (prefers-color-scheme: dark) { .warn { color: #f59e0b; } }

@@ -1,0 +1,41 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Mock Marketplace</title>
+<style>
+  body { font-family: system-ui; margin: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 180px); gap: 12px; }
+  .cell a { display: block; color: inherit; text-decoration: none; border: 1px solid #ccc; border-radius: 8px; padding: 8px; }
+  .img { height: 90px; background: #e4e6eb; border-radius: 6px; margin-bottom: 6px; }
+  .price { font-weight: 600; }
+  .old { text-decoration: line-through; color: #888; margin-left: 4px; }
+</style></head>
+<body>
+<!-- Mirrors Facebook's shape: grid > cell > wrapper divs > item link > nested spans -->
+<div role="main"><div class="grid" id="grid"></div></div>
+<button id="more">Load more</button>
+<script src="/test/shim.js"></script>
+<script>
+  const card = makeCard;
+  const grid = document.getElementById("grid");
+  [
+    ["$40", "Oak dresser", "Portland, OR"],
+    ["$25", "Phone case", "Ships to you"],
+    ["$300", "Road bike, 54cm", "Seattle, WA"],
+    ["$8,500", "2012 Honda Civic", "Beaverton, OR", { miles: "120K miles" }],
+    ["$30", "Brass lamp", "Vancouver, WA", { old: "$45" }],
+    ["$5", "Ships in a bottle decor", "Gresham, OR"],
+    ["$60", "Bookshelf", "Shipping available"],
+    ["$15", "Plant pots", "Salem, OR"],
+  ].forEach((a) => grid.appendChild(card(...a)));
+
+  document.getElementById("more").onclick = () => {
+    grid.appendChild(card("$90", "Armchair", "Ships to you"));
+    grid.appendChild(card("$20", "Rug", "Tigard, OR"));
+  };
+
+  window.__visible = () => [...grid.children]
+    .filter((c) => getComputedStyle(c).display !== "none" && getComputedStyle(c).opacity === "1")
+    .map((c) => c.dataset.expect);
+</script>
+<script src="/filter.js"></script>
+<script src="/content.js"></script>
+</body></html>

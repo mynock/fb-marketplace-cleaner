@@ -1,0 +1,33 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Popup harness</title>
+<style>
+  body { margin: 12px; font-family: system-ui; background: #f0f2f5; }
+  .wrap { display: flex; gap: 12px; align-items: flex-start; }
+  iframe { border: 1px solid #ccd0d5; background: #fff; }
+  #popup { width: 352px; height: 720px; }
+  #page { flex: 1; height: 720px; }
+</style></head>
+<body>
+<!-- The real popup (left) driving the mock Marketplace page (right) through a
+     shared fake extension API (see shim.js). Serve this folder over http and open
+     /test/popup-harness.html. -->
+<script>window.__ext = { store: {}, changeListeners: [], msgListeners: [] };</script>
+<div class="wrap">
+  <iframe id="popup" title="Popup"></iframe>
+  <iframe id="page" title="Mock Marketplace" src="/test/mock-marketplace-rows.html"></iframe>
+</div>
+<script>
+  // Load the popup only once the page's content script is listening.
+  document.getElementById("page").addEventListener("load", () => {
+    setTimeout(() => {
+      fetch("/popup/popup.html").then((r) => r.text()).then((html) => {
+        html = html.replace(
+          "<head>",
+          '<head><base href="/popup/"><script>window.__noReplace = true<\/script><script src="/test/shim.js"><\/script>'
+        );
+        document.getElementById("popup").srcdoc = html;
+      });
+    }, 300);
+  });
+</script>
+</body></html>

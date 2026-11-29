@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>Marketplace Local Only</h1>
+    <p id="count" class="muted">Open Marketplace to see results</p>
+  </header>
+
+  <label class="row">
+    <input type="checkbox" id="enabled">
+    <span>Filtering on</span>
+  </label>
+
+  <label class="row">
+    <input type="checkbox" id="hideShipped">
+    <span>Hide shipped listings <span class="muted">(“Ships to you”)</span></span>
+  </label>
+
+  <label class="block" for="allowedPlaces">
+    <span>Only show these places</span>
+    <span class="muted">One per line: a city (“Beaverton”), city and state (“Portland, OR”), or a state (“WA”). Leave empty to allow anywhere.</span>
+  </label>
+  <textarea id="allowedPlaces" rows="5" spellcheck="false" placeholder="Portland, OR&#10;Beaverton&#10;Vancouver, WA"></textarea>
+
+  <section id="suggest" hidden>
+    <h2 id="suggestTitle">Hidden places on this page</h2>
+    <p id="suggestHint" class="muted">Most likely local first. Add any you want to see.</p>
+    <ul id="suggestList"></ul>
+  </section>
+
+  <fieldset>
+    <legend>Non-local listings</legend>
+    <label class="row"><input type="radio" name="mode" value="hide"> Hide them</label>
+    <label class="row"><input type="radio" name="mode" value="dim"> Fade them (to check what gets caught)</label>
+    <label class="row sub"><input type="checkbox" id="reflow"> Close the gaps they leave</label>
+    <p id="gapsOff" class="warn sub" hidden>
+      Switched itself off on this page: <span id="gapsOffReason"></span>.
+      <button type="button" id="retryGaps">Retry</button>
+    </p>
+  </fieldset>
+
+  <label class="row debug">
+    <input type="checkbox" id="debug">
+    <span>Log decisions to the console
+      <span class="muted block-hint">On the Marketplace tab, open the Web Console (⌘⌥K / Ctrl+Shift+K) and look for <b>MLO</b>.</span>
+    </span>
+  </label>
+
+  <p id="saved" class="muted" aria-live="polite"></p>
+  <script src="../filter.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

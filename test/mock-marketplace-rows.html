@@ -1,0 +1,87 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Mock Marketplace (Facebook layout)</title>
+<style>
+  body { font-family: system-ui; margin: 16px; width: 660px; }
+  /* Shaped after the real page (Nov 2026):
+     - The first batch of cards sits in one flex container; every later row arrives
+       in its own container, each under a few single-child wrapper divs.
+     - Each container mixes cards with invisible helpers: zero-height full-width
+       "breaks" that force a new row, narrow empty elements as tall as a card
+       (74×353 on the real page), plus an occasional small spacer.
+     - Cards grow (flex: 1 1 0) but are capped at just under a third of the row.
+     - A zero-height sentinel after the list triggers loading the next row. */
+  .feed { display: flex; flex-wrap: wrap; }
+  .cell { flex: 1 1 0px; min-width: 28%; max-width: 31%; padding: 4px; box-sizing: border-box; }
+  .narrow { flex: none; width: 6%; height: 110px; }
+  .break { flex-basis: 100%; height: 0; }
+  .spacer { width: 1px; height: 1px; }
+  .cell a { display: block; color: inherit; text-decoration: none; border: 1px solid #ccc; border-radius: 8px; padding: 8px; }
+  .img { height: 50px; background: #e4e6eb; border-radius: 6px; margin-bottom: 6px; }
+  .price { font-weight: 600; }
+  .old { text-decoration: line-through; color: #888; margin-left: 4px; }
+  .badge { position: absolute; margin: 6px; background: #fff; font-size: 11px; padding: 1px 4px; border-radius: 4px; }
+  h2 { font-size: 16px; margin: 4px; flex-basis: 100%; }
+</style></head>
+<body>
+<div role="main"><div id="list"></div></div>
+<button id="more">Load more</button>
+<script src="/test/shim.js"></script>
+<script>
+  const list = document.getElementById("list");
+
+  // One container (under wrapper divs) holding the given rows of 3 cards.
+  function addChunk(rows, heading) {
+    const chunk = document.createElement("div");
+    const w1 = document.createElement("div");
+    const w2 = document.createElement("div");
+    const feed = document.createElement("div");
+    feed.className = "feed";
+    if (heading) feed.insertAdjacentHTML("beforeend", `<h2 id="heading">${heading}</h2>`);
+    rows.forEach((items) => {
+      items.forEach((a) => feed.appendChild(makeCard(...a)));
+      feed.insertAdjacentHTML("beforeend", '<div class="narrow"></div><div class="break"></div>');
+    });
+    feed.insertAdjacentHTML("beforeend", '<div class="spacer"></div>');
+    w2.appendChild(feed);
+    w1.appendChild(w2);
+    chunk.appendChild(w1);
+    list.appendChild(chunk);
+  }
+
+  addChunk([
+    [["$32", "Root expansion", "Portland, OR"], ["$300", "K2 skis", "Salt Lake City, UT"], ["$30", "Vintage lights", "Tualatin, OR"]],
+    [["$40", "Patagonia sweater", "New York, NY"], ["$1", "Wood furniture", "Lake Oswego, OR"], ["$15", "Board games", "Colorado Springs, CO"]],
+    [["$100", "Rowing machine", "Hillsboro, OR"], ["$25", "Phone case", "Ships to you"], ["$45", "Desk lamp", "Canby, OR"]],
+  ], "Today's picks");
+  addChunk([[["$120", "Kettlebells", "Portland, OR", { badge: true }], ["$100", "Rain jacket", "Beaverton, OR", { badge: true }], ["$60", "Tent", "Bend, OR"]]]);
+  addChunk([[["$75", "Coffee table", "Denver, CO"], ["$0", "Shoe rack", "Portland, OR"], ["$25", "Slippers", "Austin, TX"]]]);
+
+  // Infinite-scroll sentinel, like Facebook's: a zero-height element after the list.
+  const sentinel = document.createElement("div");
+  sentinel.id = "sentinel";
+  list.appendChild(sentinel);
+
+  let batch = 0;
+  document.getElementById("more").onclick = () => {
+    batch++;
+    addChunk([[["$90", "Armchair " + batch, "Boise, ID"], ["$20", "Rug " + batch, "Tigard, OR", { badge: true }], ["$10", "Mug set " + batch, "Beaverton, OR"]]]);
+    list.appendChild(sentinel); // keep it last
+  };
+
+  // Visible titles grouped by their on-screen row (by top offset).
+  window.__layout = () => {
+    const rows = {};
+    for (const c of document.querySelectorAll(".cell")) {
+      if (getComputedStyle(c).display === "none") continue;
+      const top = Math.round(c.getBoundingClientRect().top);
+      (rows[top] = rows[top] || []).push(c.dataset.expect);
+    }
+    return Object.keys(rows).sort((a, b) => a - b).map((k) => rows[k]);
+  };
+  window.__widths = () => [...document.querySelectorAll(".cell")]
+    .filter((c) => getComputedStyle(c).display !== "none")
+    .map((c) => Math.round(c.getBoundingClientRect().width));
+</script>
+<script src="/filter.js"></script>
+<script src="/content.js"></script>
+</body></html>
