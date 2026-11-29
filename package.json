@@ -1,0 +1,16 @@
+{
+  "name": "marketplace-local-only",
+  "private": true,
+  "description": "Hides shipped and out-of-area listings on Facebook Marketplace.",
+  "license": "MIT",
+  "repository": "github:mynock/fb-marketplace-cleaner",
+  "scripts": {
+    "test": "node --test test/",
+    "lint": "web-ext lint",
+    "build": "web-ext build",
+    "start:firefox": "web-ext run"
+  },
+  "devDependencies": {
+    "web-ext": "8.10.0"
+  }
+}
